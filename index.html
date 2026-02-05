@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Will You Be My Valentine?</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background: linear-gradient(135deg, #ffdde1, #ee9ca7);
+      overflow: hidden;
+    }
+
+    /* Center content only (question + image) */
+    .content {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    h1 {
+      margin-bottom: 18px;
+      color: #ff4d6d;
+      font-size: 1.6rem;
+    }
+
+    .subtext {
+      font-size: 0.95rem;
+      color: #555;
+      margin-bottom: 18px;
+      min-height: 24px;
+    }
+
+    .image-box {
+      width: 180px;
+      height: 180px;
+      margin: 12px auto 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Make the video display larger than the images and higher so it clears the buttons */
+    .image-box.video-active {
+      width: 420px;
+      height: 420px;
+      margin-top: -60px;
+    }
+
+    .image-box img,
+    .image-box video {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 16px;
+      transition: all 0.35s ease;
+    }
+
+    /* Buttons live freely on the screen */
+    button {
+      border: none;
+      padding: 14px 26px;
+      font-size: 16px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: transform 0.25s ease;
+      position: absolute;
+    }
+
+    #yesBtn {
+      background-color: #38b000;
+      color: white;
+      left: 45%;
+      top: 72%;
+      transform: translateX(-120%);
+      z-index: 3;
+    }
+
+    #noBtn {
+      background-color: #d00000;
+      color: white;
+      left: 55%;
+      top: 72%;
+      transform: translateX(20%);
+      z-index: 2;
+    }
+
+    /* Floating hearts */
+    .heart {
+      position: fixed;
+      font-size: 20px;
+      animation: floatUp 2.5s linear forwards;
+      pointer-events: none;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-180px) scale(1.8); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="content">
+    <h1>Will you be my Valentine? 💖</h1>
+    <div class="subtext" id="subtext"></div>
+    <div class="image-box">
+      <img id="mainImage" src="image1.png" alt="valentine" />
+      <video id="yesVideo" src="yes.mp4" style="display: none;" controls></video>
+    </div>
+  </div>
+
+  <button id="yesBtn">YES</button>
+  <button id="noBtn">NO</button>
+
+  <audio id="noSound" src="no.mp3"></audio>
+  <audio id="yesSound" src="yes.mp3"></audio>
+
+  <script>
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const image = document.getElementById('mainImage');
+    const yesVideo = document.getElementById('yesVideo');
+    const imageBox = document.querySelector('.image-box');
+    const subtext = document.getElementById('subtext');
+
+    const images = ['image1.png', 'image2.png', 'image3.png', 'image4.png'];
+    const messages = [
+      'Are you sure? 🥺',
+      'Think again… 😳',
+      'This is getting painful 💔',
+      'Last chance 😭'
+    ];
+
+    let noClickCount = 0;
+    let yesScale = 1;
+    const maxScale = 4;
+
+    function createHeart() {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      // Make hearts more frequent than others
+      const emojis = ['💖', '💖', '💖', '😊', '🥰', '😄'];
+      heart.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      heart.style.left = Math.random() * 100 + 'vw';
+      heart.style.bottom = '20px';
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 2500);
+    }
+
+    // NO button escapes anywhere on screen as soon as you hover
+    noBtn.addEventListener('mouseenter', () => {
+      const padding = 20;
+      const rect = noBtn.getBoundingClientRect();
+
+      const maxX = window.innerWidth - rect.width - padding;
+      const maxY = window.innerHeight - rect.height - padding;
+
+      const x = Math.random() * maxX;
+      const y = Math.random() * maxY;
+
+      noBtn.style.left = x + 'px';
+      noBtn.style.top = y + 'px';
+    });
+
+    noBtn.addEventListener('click', () => {
+      if (yesScale < maxScale) {
+        noClickCount++;
+        yesScale += 0.45;
+        yesBtn.style.transform = `translateX(-120%) scale(${yesScale})`;
+
+        // Switch back to image mode if video was playing
+        yesVideo.pause();
+        yesVideo.style.display = 'none';
+        image.style.display = 'block';
+        imageBox.classList.remove('video-active');
+
+        const i = Math.min(noClickCount, images.length - 1);
+        image.src = images[i];
+        subtext.textContent = messages[i] || '';
+
+        if (yesScale >= 3.2) noBtn.style.display = 'none';
+      }
+    });
+
+    yesBtn.addEventListener('click', () => {
+      yesScale = 1;
+      noClickCount = 0;
+      yesBtn.style.transform = 'translateX(-120%) scale(1)';
+      noBtn.style.display = 'block';
+
+      // Show video instead of image and play yes.mp4 (bigger box)
+      image.style.display = 'none';
+      yesVideo.style.display = 'block';
+      imageBox.classList.add('video-active');
+      yesVideo.currentTime = 0;
+      yesVideo.play();
+
+      image.src = 'YES.gif';
+      subtext.textContent = 'YAYYYY 💘 I knew it!!!';
+
+      for (let i = 0; i < 20; i++) {
+        setTimeout(createHeart, i * 80);
+      }
+    });
+  </script>
+</body>
+</html>
